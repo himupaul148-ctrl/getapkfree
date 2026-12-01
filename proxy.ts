@@ -64,10 +64,11 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Everything except static assets and image files — the session still needs
-     * refreshing on ordinary page loads.
-     */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Public pages and public APIs do not need a Supabase auth round trip.
+    // Keep the proxy on protected pages and auth pages only.
+    "/profile/:path*",
+    "/admin/:path*",
+    "/login",
+    "/signup",
   ],
 };
