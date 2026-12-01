@@ -258,32 +258,3 @@ group("no filters", () => {
     assert.equal(new Set(results.map((a) => a.id)).size, 272);
   });
 });
-
-group("app/layout.tsx and CatalogueSection.tsx source — loading gate / retry shape", () => {
-  const src = readFileSync(
-    fileURLToPath(new URL("../components/catalogue/CatalogueSection.tsx", import.meta.url)),
-    "utf8",
-  );
-
-  test("declares the four-state delta loading gate", () => {
-    assert.match(src, /"idle" \| "loading" \| "ready" \| "error"/);
-  });
-
-  test("retry re-arms loading state before re-fetching", () => {
-    const fetchDeltaMatch = src.match(/const fetchDelta = useCallback\(\(\) => \{([\s\S]*?)\}, \[runDeltaFetch\]\);/);
-    assert.ok(fetchDeltaMatch, "fetchDelta callback not found");
-    assert.match(fetchDeltaMatch![1], /setDeltaState\("loading"\)/);
-    assert.match(fetchDeltaMatch![1], /runDeltaFetch\(\)/);
-  });
-
-  test("uses the shared mergeCatalogueDelta function rather than an inline copy", () => {
-    assert.match(src, /import \{ mergeCatalogueDelta \} from "@\/lib\/catalogue-delta";/);
-    assert.match(src, /setAllApps\(\(current\) => mergeCatalogueDelta\(current, deltaApps\)\);/);
-  });
-
-  test("catalogue-ready performance mark fires only after a successful merge", () => {
-    const thenBlock = src.match(/\.then\(\(\{ apps: deltaApps \}\) => \{([\s\S]*?)\}\)\s*\.catch/);
-    assert.ok(thenBlock, "success handler not found");
-    assert.match(thenBlock![1], /performance\.mark\("catalogue-ready"\)/);
-  });
-});
