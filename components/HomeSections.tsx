@@ -11,8 +11,6 @@ import FeaturedAppCard from "@/components/FeaturedAppCard";
 import WhyGetApkFree from "@/components/WhyGetApkFree";
 import { getRecentPosts, HOME_RECENT_POSTS_LIMIT, getPostsBySlugs } from "@/lib/blog";
 import { getCatalogue } from "@/lib/catalogue";
-// PREVIEW EXPERIMENT — Variant B early-preload investigation, not yet committed.
-import { alreadyKnownApps, deltaPreloadUrl } from "@/lib/catalogue-delta";
 import { trendingScore } from "@/lib/format";
 import { categoryListicle, isCategory } from "@/lib/category-content";
 import { CATEGORIES } from "@/lib/types";
@@ -140,13 +138,7 @@ export default async function HomeSections({
     }
   }
 
-  // PREVIEW EXPERIMENT — Variant B early-preload investigation, not yet
-  // committed. The preload() call itself lives in DeltaPreload (a separate,
-  // earlier Suspense sibling in app/page.tsx) — this only computes the same
-  // already-known subset so CatalogueSection can render it immediately
-  // instead of the full 272 while the delta request is in flight.
-  const catalogueInitialApps = alreadyKnownApps(apps);
-  const catalogueDeltaUrl = deltaPreloadUrl(apps);
+
 
   return (
     /* The category cards and the catalogue share one filter state, so a
@@ -250,8 +242,6 @@ export default async function HomeSections({
 
       <CatalogueSection
         apps={apps}
-        initialApps={catalogueInitialApps}
-        deltaUrl={catalogueDeltaUrl}
       />
 
       {filters.category && categoryPageApps.length > 0 && (

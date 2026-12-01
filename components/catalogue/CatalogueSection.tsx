@@ -1,15 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AppCard from "@/components/AppCard";
 import FilterControls from "@/components/catalogue/FilterControls";
 import { useFilters } from "@/components/catalogue/FilterProvider";
-// PREVIEW EXPERIMENT (Variant B early-preload investigation, not yet
-// committed): filter/sort/merge logic moved into lib/catalogue-filter.ts and
-// lib/catalogue-delta.ts, unchanged, so it can be given real behavioral
-// tests against the actual dataset instead of only living inline here.
-import { mergeCatalogueDelta } from "@/lib/catalogue-delta";
 import { filterAndSortCatalogue, matchesQuery } from "@/lib/catalogue-filter";
 import { track } from "@/lib/gtag";
 import { clearVisible, readVisible, writeVisible } from "@/lib/restore-count";
@@ -25,20 +20,7 @@ const MAX_SUGGESTIONS = 6;
  */
 const PAGE_SIZE = 24;
 
-export default function CatalogueSection({
-  apps,
-  initialApps,
-  deltaUrl,
-}: {
-  apps: AppSummary[];
-  /** PREVIEW EXPERIMENT (Variant B early-preload investigation, not yet
-      committed): the already-known subset to render before the delta
-      arrives. Omitted = delta loading disabled, `apps` is the full
-      catalogue as today. */
-  initialApps?: AppSummary[];
-  /** PREVIEW EXPERIMENT: the exact URL preload() hints at; fetched here on mount. */
-  deltaUrl?: string;
-}) {
+export default function CatalogueSection({ apps }: { apps: AppSummary[] }) {
   const router = useRouter();
   const {
     search,
@@ -62,48 +44,6 @@ export default function CatalogueSection({
   const [visible, setVisible] = useState(() => readVisible(PAGE_SIZE));
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // PREVIEW EXPERIMENT (Variant B early-preload investigation, not yet committed).
-  const deltaEnabled = Boolean(initialApps && deltaUrl);
-  const [allApps, setAllApps] = useState<AppSummary[]>(
-    deltaEnabled ? (initialApps as AppSummary[]) : apps,
-  );
-  const [deltaState, setDeltaState] = useState<"idle" | "loading" | "ready" | "error">(
-    deltaEnabled ? "loading" : "idle",
-  );
-
-  const runDeltaFetch = useCallback(() => {
-    if (!deltaUrl) return;
-    fetch(deltaUrl)
-      .then((res) => {
-        if (!res.ok) throw new Error(`delta fetch failed: ${res.status}`);
-        return res.json() as Promise<{ apps: AppSummary[] }>;
-      })
-      .then(({ apps: deltaApps }) => {
-        setAllApps((current) => mergeCatalogueDelta(current, deltaApps));
-        setDeltaState("ready");
-        if (typeof performance !== "undefined") {
-          performance.mark("catalogue-ready");
-        }
-      })
-      .catch(() => setDeltaState("error"));
-  }, [deltaUrl]);
-
-  // Retry re-arms the loading state explicitly; the initial mount fetch
-  // doesn't need to (deltaState already starts "loading" whenever delta is
-  // enabled — see the useState initialiser above), which keeps this effect
-  // from calling setState synchronously on mount.
-  const fetchDelta = useCallback(() => {
-    setDeltaState("loading");
-    runDeltaFetch();
-  }, [runDeltaFetch]);
-
-  useEffect(() => {
-    if (deltaEnabled) runDeltaFetch();
-    // Fires once on mount only — deltaUrl is stable for the life of this page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const effectiveApps = deltaEnabled ? allApps : apps;
 
   // Desktop sidebar's category list — counts every category regardless of
   // which filters are currently active, same as CategoryCards on the
@@ -111,11 +51,11 @@ export default function CatalogueSection({
   // filter is also selected.
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const app of effectiveApps) {
+    for (const app of apps) {
       if (app.category) counts[app.category] = (counts[app.category] ?? 0) + 1;
     }
     return counts;
-  }, [effectiveApps]);
+  }, [apps]);
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -147,16 +87,16 @@ export default function CatalogueSection({
   const suggestions = useMemo(() => {
     if (!needle) return [];
     // Names first: someone typing a name wants that app, not a description hit.
-    const byName = effectiveApps.filter((app) => app.name.toLowerCase().includes(needle));
-    const rest = effectiveApps.filter(
+    const byName = apps.filter((app) => app.name.toLowerCase().includes(needle));
+    const rest = apps.filter(
       (app) => !app.name.toLowerCase().includes(needle) && matchesQuery(app, needle),
     );
     return [...byName, ...rest].slice(0, MAX_SUGGESTIONS);
-  }, [effectiveApps, needle]);
+  }, [apps, needle]);
 
   const results = useMemo(
-    () => filterAndSortCatalogue(effectiveApps, { search, category, android, source, sort }),
-    [effectiveApps, search, category, android, sort, source],
+    () => filterAndSortCatalogue(apps, { search, category, android, source, sort }),
+    [apps, search, category, android, sort, source],
   );
 
   /*
@@ -243,7 +183,7 @@ export default function CatalogueSection({
                 }`}
               >
                 All Apps
-                <span className="text-xs text-fg-dim">{effectiveApps.length}</span>
+                <span className="text-xs text-fg-dim">{apps.length}</span>
               </button>
             </li>
             {CATEGORIES.map((name) => (
@@ -279,21 +219,9 @@ export default function CatalogueSection({
               <h2 className="text-xl font-bold tracking-tight sm:text-2xl lg:hidden">All apps</h2>
               <p className="mt-1 text-sm text-fg-muted" aria-live="polite">
                 Showing {results.length} app{results.length === 1 ? "" : "s"}
-                {isDefault ? "" : ` of ${effectiveApps.length}`}
+                {isDefault ? "" : ` of ${apps.length}`}
                 {category && ` in ${category}`}
               </p>
-              {/* PREVIEW EXPERIMENT (Variant B early-preload investigation, not yet committed). */}
-              {deltaState === "loading" && (
-                <p className="mt-1 text-xs text-fg-dim">Loading full catalogue…</p>
-              )}
-              {deltaState === "error" && (
-                <p className="mt-1 text-xs text-red-400">
-                  Some apps failed to load.{" "}
-                  <button type="button" onClick={fetchDelta} className="underline">
-                    Retry
-                  </button>
-                </p>
-              )}
             </div>
             {!isDefault && (
               <button
