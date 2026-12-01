@@ -44,7 +44,6 @@ export default function CatalogueSection({ apps }: { apps: AppSummary[] }) {
   const [visible, setVisible] = useState(() => readVisible(PAGE_SIZE));
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const apps = apps;
 
   // Desktop sidebar's category list — counts every category regardless of
   // which filters are currently active, same as CategoryCards on the
@@ -52,11 +51,11 @@ export default function CatalogueSection({ apps }: { apps: AppSummary[] }) {
   // filter is also selected.
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const app of effectiveApps) {
+    for (const app of apps) {
       if (app.category) counts[app.category] = (counts[app.category] ?? 0) + 1;
     }
     return counts;
-  }, [effectiveApps]);
+  }, [apps]);
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -88,16 +87,16 @@ export default function CatalogueSection({ apps }: { apps: AppSummary[] }) {
   const suggestions = useMemo(() => {
     if (!needle) return [];
     // Names first: someone typing a name wants that app, not a description hit.
-    const byName = effectiveApps.filter((app) => app.name.toLowerCase().includes(needle));
-    const rest = effectiveApps.filter(
+    const byName = apps.filter((app) => app.name.toLowerCase().includes(needle));
+    const rest = apps.filter(
       (app) => !app.name.toLowerCase().includes(needle) && matchesQuery(app, needle),
     );
     return [...byName, ...rest].slice(0, MAX_SUGGESTIONS);
-  }, [effectiveApps, needle]);
+  }, [apps, needle]);
 
   const results = useMemo(
-    () => filterAndSortCatalogue(effectiveApps, { search, category, android, source, sort }),
-    [effectiveApps, search, category, android, sort, source],
+    () => filterAndSortCatalogue(apps, { search, category, android, source, sort }),
+    [apps, search, category, android, sort, source],
   );
 
   /*
@@ -184,7 +183,7 @@ export default function CatalogueSection({ apps }: { apps: AppSummary[] }) {
                 }`}
               >
                 All Apps
-                <span className="text-xs text-fg-dim">{effectiveApps.length}</span>
+                <span className="text-xs text-fg-dim">{apps.length}</span>
               </button>
             </li>
             {CATEGORIES.map((name) => (
@@ -220,7 +219,7 @@ export default function CatalogueSection({ apps }: { apps: AppSummary[] }) {
               <h2 className="text-xl font-bold tracking-tight sm:text-2xl lg:hidden">All apps</h2>
               <p className="mt-1 text-sm text-fg-muted" aria-live="polite">
                 Showing {results.length} app{results.length === 1 ? "" : "s"}
-                {isDefault ? "" : ` of ${effectiveApps.length}`}
+                {isDefault ? "" : ` of ${apps.length}`}
                 {category && ` in ${category}`}
               </p>
             </div>
