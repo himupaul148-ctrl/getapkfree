@@ -7,8 +7,6 @@ import HeaderSearch from "@/components/HeaderSearch";
 import { CATEGORY_ICON_PATHS, CATEGORY_TINTS } from "@/lib/category-icons";
 import { isCategory } from "@/lib/category-content";
 import type { Category } from "@/lib/category-content";
-// PREVIEW EXPERIMENT — Variant B early-preload investigation, not yet committed.
-import DeltaPreload from "@/components/catalogue/DeltaPreload";
 import HomeSections from "@/components/HomeSections";
 import { PAGE_SIZE as CATEGORY_PAGE_SIZE } from "@/components/catalogue/CategoryAppList";
 import {
@@ -340,13 +338,6 @@ export default async function HomePage({
           </div>
         </div>
       </section>
-
-      {/* PREVIEW EXPERIMENT — Variant B early-preload investigation, not yet
-          committed. A separate, minimal Suspense sibling positioned before
-          HomeSections' own boundary — see components/catalogue/DeltaPreload.tsx. */}
-      <Suspense fallback={null}>
-        <DeltaPreload />
-      </Suspense>
 
       <Suspense fallback={<HomeSkeleton />}>
         <HomeSections filters={filters} categoryPage={categoryPage} />
