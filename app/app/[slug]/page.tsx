@@ -219,9 +219,15 @@ export default async function AppDetailPage({ params }: Props) {
           {/* A technical implementation detail, not something a reader scans
               for — smaller and dimmer than the developer name above it
               rather than matching its weight. */}
-          <p className="mt-1 font-mono text-xs break-all text-fg-dim">
-            {app.package_name}
-          </p>
+          {app.source_type === "external" && app.package_name.startsWith("external.") ? (
+            <p className="mt-1 text-xs text-fg-dim">
+              Package ID not provided by the publisher
+            </p>
+          ) : (
+            <p className="mt-1 font-mono text-xs break-all text-fg-dim">
+              {app.package_name}
+            </p>
+          )}
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             {app.category && (
@@ -381,19 +387,25 @@ export default async function AppDetailPage({ params }: Props) {
       <ScreenshotGallery screenshots={app.screenshots ?? []} appName={app.name} />
 
       {/* ---- Permissions (collapsed) ---- */}
-      <PermissionsList
-        id="permissions"
-        permissions={latest?.permissions ?? []}
-        versionName={latest?.version_name ?? null}
-      />
+      {/* External listings link to a publisher rather than a GetAPKFree-hosted
+          build. Their placeholder version row must not be presented as a
+          verified APK build or as a complete permissions manifest. */}
+      {app.source_type !== "external" && (
+        <>
+          <PermissionsList
+            id="permissions"
+            permissions={latest?.permissions ?? []}
+            versionName={latest?.version_name ?? null}
+          />
 
-      {/* ---- Version history (collapsed) ---- */}
-      <VersionHistory
-        id="version-history"
-        versions={versions}
-        appName={app.name}
-        appCategory={app.category}
-      />
+          <VersionHistory
+            id="version-history"
+            versions={versions}
+            appName={app.name}
+            appCategory={app.category}
+          />
+        </>
+      )}
 
       <p className="mt-6 rounded-2xl border border-base-800 bg-base-900 p-5 text-sm text-fg-muted">
         New to sideloading?{" "}
