@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe as group, test } from "node:test";
 
 /**
- * P3-4: next.config.ts's images.formats now enables AVIF (with WebP as the
- * fallback) for Next's image optimizer.
+ * P3-4: next.config.ts's images.formats uses WebP-only output to avoid the
+ * more CPU-intensive AVIF encoding path for Next's image optimizer.
  *
  * This file cannot import next.config.ts directly: it imports "./lib/images"
  * with no file extension, which is a TypeScript-only resolution convention —
