@@ -136,4 +136,5 @@ export const CATEGORIES = [
   "System",
   "Education",
   "Writing",
+  "Shopping",
 ] as const;
