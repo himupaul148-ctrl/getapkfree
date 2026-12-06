@@ -30,7 +30,16 @@ export async function GET(request: NextRequest) {
 
   try {
     const results = await searchApps(validation.value, supabase);
-    return NextResponse.json({ query: validation.value, results });
+    // App search is public and read-only. A short shared cache absorbs repeated
+    // identical queries without serving stale catalogue changes for long.
+    return NextResponse.json(
+      { query: validation.value, results },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+        },
+      },
+    );
   } catch (caught) {
     // Never surface the underlying Supabase/Postgres error text — it could
     // name a column, constraint, or internal detail. Logged server-side
