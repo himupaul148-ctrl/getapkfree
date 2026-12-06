@@ -76,7 +76,7 @@ const nextConfig: NextConfig = {
     // Next picks whichever the requesting browser's Accept header supports,
     // trying each format in this order. Costs nothing extra on repeat
     // requests: the 30-day minimumCacheTTL above already applies per format.
-    formats: ["image/avif", "image/webp"],
+    formats: ["image/webp"],
   },
 
   async headers() {
