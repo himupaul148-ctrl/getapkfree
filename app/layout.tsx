@@ -79,24 +79,14 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Google AdSense site verification snippet — exact code as provided
-            by Google, placed as early in <head> as possible per Google's own
-            guidance. Deliberately a plain <script> tag, not next/script: this
-            must appear as a literal tag in the server-rendered HTML <head>,
-            which next/script's afterInteractive strategy (used by <AdSense />
-            below) does not guarantee.
-            Rendered only while adsEnabled is false: once
-            NEXT_PUBLIC_ADSENSE_CLIENT is actually set, <AdSense /> loads the
-            identical adsbygoogle.js src itself, so keeping this one too would
-            load the same script twice on every page. This verification copy
-            exists purely to satisfy Google's site-review requirement before
-            that env var is set; it becomes redundant the moment ads are
-            genuinely turned on. */}
+        {/* Google supports this lightweight meta-tag ownership verification
+            method as an alternative to loading the AdSense JavaScript snippet.
+            Keep the publisher ID here while ads are disabled; the actual
+            adsbygoogle.js loader is added by <AdSense /> when ads are enabled. */}
         {!adsEnabled && (
-          <script
-            async
-            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8955448631957200"
-            crossOrigin="anonymous"
+          <meta
+            name="google-adsense-account"
+            content="ca-pub-8955448631957200"
           />
         )}
         <ThemeScript />
