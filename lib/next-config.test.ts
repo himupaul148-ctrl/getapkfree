@@ -42,18 +42,15 @@ function extractImagesBlock(src: string): string {
   return src.slice(blockStart, i + 1);
 }
 
-group("next.config.ts — images.formats enables AVIF and WebP", () => {
-  test("formats: [\"image/avif\", \"image/webp\"] is present in the images config", () => {
+group("next.config.ts — images.formats uses WebP-only output", () => {
+  test("formats: [\"image/webp\"] is present in the images config", () => {
     const images = extractImagesBlock(configSrc);
-    assert.match(images, /formats:\s*\[\s*"image\/avif"\s*,\s*"image\/webp"\s*\]/);
+    assert.match(images, /formats:\s*\[\s*"image\/webp"\s*\]/);
   });
 
-  test("AVIF is listed before WebP (Next tries formats in the given order)", () => {
+  test("AVIF encoding is not enabled", () => {
     const images = extractImagesBlock(configSrc);
-    const match = images.match(/formats:\s*\[\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\]/);
-    assert.ok(match, "formats array not found");
-    assert.equal(match![1], "image/avif");
-    assert.equal(match![2], "image/webp");
+    assert.doesNotMatch(images, /"image\/avif"/);
   });
 });
 
