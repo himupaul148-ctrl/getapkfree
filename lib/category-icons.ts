@@ -18,6 +18,7 @@ export const CATEGORY_ICON_PATHS: Record<Category, string> = {
   System: "M8 8h8v8H8zM4 10h4m-4 4h4m8-4h4m-4 4h4M10 4v4m4-4v4m-4 8v4m4-4v4",
   Education: "m3 8 9-4 9 4-9 4zM7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5",
   Writing: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  Shopping: "M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 9H7m3 12h.01M17 21h.01",
 };
 
 // Purely decorative per-category tint — distinct colours make a category
@@ -31,4 +32,5 @@ export const CATEGORY_TINTS: Record<Category, { bg: string; text: string }> = {
   System: { bg: "bg-slate-500/15", text: "text-slate-600" },
   Education: { bg: "bg-emerald-500/15", text: "text-emerald-600" },
   Writing: { bg: "bg-indigo-500/15", text: "text-indigo-600" },
+  Shopping: { bg: "bg-orange-500/15", text: "text-orange-600" },
 };

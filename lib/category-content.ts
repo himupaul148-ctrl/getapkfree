@@ -34,6 +34,8 @@ export const CATEGORY_INTRO: Record<Category, string> = {
     "Free, open-source Android apps for learning, study, reference, science, languages, and other educational uses. Browse the catalogue for specialised learning and reference tools.",
   Writing:
     "Free, open-source Android apps for notes, text editing, outlining, and other writing workflows. The catalogue includes tools built around plain text, Markdown, structured notes, and related writing tasks.",
+  Shopping:
+    "Android shopping and quick-commerce apps for browsing products, comparing options, placing orders, and arranging delivery. These listings link to their publishers’ official sources; GetApkFree does not host or scan these apps.",
 };
 
 /**
