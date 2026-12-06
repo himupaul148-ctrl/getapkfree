@@ -47,57 +47,77 @@ export default function SessionProvider({
   const sequencer = useRef(new Sequencer());
   const hadSession = useRef(false);
 
-  const check = useCallback(async () => {
+  const checkInFlight = useRef<Promise<void> | null>(null);
+  const checkAgain = useRef(false);
+
+  const check = useCallback((): Promise<void> => {
+    // Auth initialisation can emit INITIAL_SESSION while the first /api/me
+    // request is still running. Focus events can overlap too. Coalesce those
+    // triggers instead of starting several identical server checks at once.
+    if (checkInFlight.current) {
+      checkAgain.current = true;
+      return checkInFlight.current;
+    }
+
     const id = sequencer.current.begin();
+    const request = (async () => {
+      try {
+        const res = await fetch("/api/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
 
-    try {
-      const res = await fetch("/api/me", {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
+        if (!res.ok) {
+          setSnapshot((prev) =>
+            applyIfCurrent(sequencer.current, id, prev, {
+              type: "failed",
+              message: `Could not verify your session (HTTP ${res.status}).`,
+            }),
+          );
+          return;
+        }
 
-      if (!res.ok) {
+        const body = await res.json();
+
+        setSnapshot((prev) =>
+          applyIfCurrent(sequencer.current, id, prev, {
+            type: body.signedIn
+              ? "resolved"
+              : hadSession.current
+                ? "expired"
+                : "anonymous",
+            ...(body.signedIn
+              ? {
+                  userId: body.userId as string,
+                  username: (body.username as string | null) ?? null,
+                  isAdmin: body.isAdmin === true,
+                  drafts: body.drafts ?? null,
+                }
+              : {}),
+          } as never),
+        );
+
+        if (body.signedIn) hadSession.current = true;
+      } catch {
         setSnapshot((prev) =>
           applyIfCurrent(sequencer.current, id, prev, {
             type: "failed",
-            message: `Could not verify your session (HTTP ${res.status}).`,
+            message: "Could not reach the server to verify your session.",
           }),
         );
-        return;
       }
+    })();
 
-      const body = await res.json();
+    checkInFlight.current = request;
+    void request.finally(() => {
+      if (checkInFlight.current === request) checkInFlight.current = null;
+      if (checkAgain.current) {
+        checkAgain.current = false;
+        void check();
+      }
+    });
 
-      setSnapshot((prev) =>
-        applyIfCurrent(sequencer.current, id, prev, {
-          type: body.signedIn
-            ? "resolved"
-            : // Distinguish "signed out just now" from "never signed in", so
-              // the badge can say the session expired instead of quietly
-              // rendering a logged-out header.
-              hadSession.current
-              ? "expired"
-              : "anonymous",
-          ...(body.signedIn
-            ? {
-                userId: body.userId as string,
-                username: (body.username as string | null) ?? null,
-                isAdmin: body.isAdmin === true,
-                drafts: body.drafts ?? null,
-              }
-            : {}),
-        } as never),
-      );
-
-      if (body.signedIn) hadSession.current = true;
-    } catch {
-      setSnapshot((prev) =>
-        applyIfCurrent(sequencer.current, id, prev, {
-          type: "failed",
-          message: "Could not reach the server to verify your session.",
-        }),
-      );
-    }
+    return request;
   }, []);
 
   useEffect(() => {
